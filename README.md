@@ -1,104 +1,13 @@
 # Socialpunk API
 
-FastAPI / SQLAlchemy / PostgreSQL social-media API. Project engineering rules
-are maintained in [engineering-guidelines.md](engineering-guidelines.md).
+FastAPI / SQLAlchemy / PostgreSQL social-media API. See the [engineering rules
+index](AGENTS.md) for topic-specific guidance.
 
 ## Pagination
 
-### Cursor endpoints
-
-The following endpoints accept `limit` (default **50**, range **1–100**) and
-optional `after`:
-
-| Endpoint (under `/api/v1`) | Collection | Ordering |
-|---|---|---|
-| `GET /posts` | `posts` | `created_at DESC, id DESC` |
-| `GET /users/{user_id}/posts` | `posts` | `created_at DESC, id DESC` |
-| `GET /communities/{community_id}/posts` | `posts` | `created_at DESC, id DESC` |
-| `GET /notifications` | `notifications` | `created_at DESC, id DESC` |
-| `GET /communities` | `communities` | `created_at DESC, id DESC` |
-| `GET /communities/{community_id}/members` | `members` | `joined_at ASC, id ASC` |
-| `GET /social/friends` | `friend_ids` | friend UUID `ASC` |
-| `GET /social/friends/requests/pending` | `requests` | `created_at DESC, id DESC` |
-
-Existing audience and community-access checks still apply. Public community
-discovery remains anonymous; post reads allow anonymous viewers or user tokens.
-
-First page:
-
-```http
-GET /api/v1/posts?limit=50
-```
-
-Response:
-
-```json
-{
-  "posts": [],
-  "page_info": {
-    "next_cursor": null,
-    "has_more": false
-  }
-}
-```
-
-For a non-final page, `next_cursor` contains an opaque string. URL-encode it and
-pass it as `after` to fetch the next page. Stop when `has_more` is false.
-Resource identifiers such as `author_id`, `community_id`, and `user_id` remain
-in the endpoints' existing response envelopes.
-
-Cursors contain a version, resource/sort/viewer scope, and ordering values,
-authenticated with a pagination-specific HMAC key derived from `SECRET_KEY`.
-They preserve timestamp microseconds and do not require the anchor row to still
-exist. Changing `SECRET_KEY` invalidates old cursors. Invalid, modified, or
-cross-resource/viewer cursors return HTTP **422**.
-
-These are live lists, not snapshots across requests. Refresh the first page to
-see newly inserted newer posts/notifications. Membership and visibility are
-reevaluated for every request, so access changes can affect later pages. A
-cursor never grants access. UUID friendship ordering is stable, not alphabetical
-or friendship-recency ordering.
-
-**Frontend migration:** `offset` is removed from scrolling endpoints and is
-rejected as an extra query parameter, including `offset=0`. Previously unbounded
-lists now return at most 50 rows by default. Replace offset increments with
-`page_info.next_cursor`. Exact totals and previous-page cursors are not returned.
-
-### Administrative roles
-
-`GET /api/v1/admins/roles` accepts `limit` (default 50, range 1–100) and
-`offset` (default 0, nonnegative), ordered by unique role name ascending:
-
-```json
-{
-  "roles": [],
-  "page_info": {
-    "limit": 50,
-    "offset": 0,
-    "next_offset": null,
-    "has_more": false
-  }
-}
-```
-
-Use `next_offset` to continue or compute `(page_number - 1) * limit` for numbered
-navigation. The fixed community role/permission catalogs remain unpaginated.
-
-### Internal batching
-
-`communities/public/CommunityFacade.list_member_ids()` accepts `limit`
-(default 500, maximum 1000) and `after`, returning `member_ids` plus `page_info`.
-The notifications client validates that contract; post notification fan-out
-consumes every batch and excludes the author. Delivery is still sequential and
-live membership changes can affect later batches. Batching bounds memory; it
-does not turn fan-out into a background job or a snapshot of recipients.
-
-The internal user-community list is also bounded with cursors, retaining its
-existing community-creation-time ordering. The global feed still obtains the
-complete accessible-community ID set before querying posts; independently
-paginating that set would produce an incorrect globally ordered feed. The
-unnecessary sort on that ID-set lookup has been removed, but enumerating a very
-large access set remains a separate scaling concern.
+See the [pagination contract](docs/pagination.md) for the endpoint reference,
+response examples, and internal batching. Clients migrating from offset-based
+scrolling can follow the [cursor request example](docs/pagination.md#cursor-endpoints).
 
 ## Database rollout
 
@@ -113,10 +22,10 @@ Revision `d7e9a102bc34` corrects pending-pair uniqueness and adds these indexes:
 | `social_graph.friend_requests` | Pending receiver chronological keyset |
 | `social_graph.friendships` | Reverse canonical-pair traversal `(user_high, user_low)` |
 
-The pending-pair expression index now filters on **`status = 'PENDING'`**,
-matching SQLAlchemy's persisted enum names. API/service statuses remain
-lowercase. Pair lookup uses the same `least` / `greatest` expressions as the
-unique index. Existing single-column indexes are retained.
+See the [social graph constraints](docs/database_and_migrations.md#social-graph-constraints)
+for the corrected pending-pair predicate and status conventions. Pair lookup
+uses the same expressions as the unique index. Existing single-column indexes
+are retained.
 
 Run from the repository root using the configured environment:
 
