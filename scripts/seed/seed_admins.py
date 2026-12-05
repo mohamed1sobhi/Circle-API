@@ -1,3 +1,4 @@
+"""Seed the default system role: python -m scripts.seed.seed_admins."""
 from __future__ import annotations
 
 import asyncio

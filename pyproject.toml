@@ -31,8 +31,6 @@ dependencies = [
     "pydantic==2.12.5",
     "pydantic-core==2.41.5",
     "pydantic-settings==2.13.1",
-    "pytest==8.4.2",
-    "pytest-asyncio==1.2.0",
     "python-dotenv==1.2.2",
     "python-jose==3.5.0",
     "python-multipart==0.0.22",
@@ -48,3 +46,14 @@ dependencies = [
     "watchfiles==1.1.1",
     "websockets==16.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "pytest-asyncio==1.2.0",
+    "testcontainers[postgres]==4.15.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

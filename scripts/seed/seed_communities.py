@@ -1,3 +1,4 @@
+"""Seed the default community roles: python -m scripts.seed.seed_communities."""
 from __future__ import annotations
 
 import asyncio

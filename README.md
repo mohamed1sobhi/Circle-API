@@ -24,7 +24,7 @@ and Alembic manages schema changes.
 - [`app/modules/`](app/modules/) contains the domain modules and their API routes.
 - [`app/shared/`](app/shared/) contains application infrastructure and dependency wiring.
 - [`alembic/`](alembic/) contains database migrations.
-- [`scripts/`](scripts/) contains explicit seed and maintenance commands.
+- [`scripts/`](scripts/) contains seed, maintenance, and manual benchmark commands.
 
 ## Run locally
 
@@ -38,13 +38,44 @@ From the repository root:
 ```bash
 uv sync --locked
 uv run alembic upgrade head
-uv run python -m scripts.seed_communities
-uv run python -m scripts.seed_admins
+uv run python -m scripts.seed.seed_communities
+uv run python -m scripts.seed.seed_admins
 uv run uvicorn app.main:app --reload
 ```
 
 Open the [interactive API docs](http://127.0.0.1:8000/docs) to explore the
 available endpoints.
+
+## Tests
+
+Run the regular suite from the repository root:
+
+```bash
+uv run --locked pytest
+```
+
+The suite needs no `.env` or preconfigured database. Start Docker for the
+PostgreSQL integration tests; Testcontainers starts a disposable PostgreSQL
+instance only when a test needs it. Run an individual suite by directory;
+the unit and architecture commands do not need Docker:
+
+```bash
+uv run --locked pytest tests/unit
+uv run --locked pytest tests/architecture
+uv run --locked pytest tests/integration
+```
+
+## Manual benchmarks
+
+Run the pagination benchmark separately against a development PostgreSQL
+database configured through `DATABASE_URL`. It creates temporary schemas and
+rolls back its synthetic data after the run.
+
+```bash
+uv run python -m scripts.benchmarks.benchmark_pagination --rows 100000
+```
+
+Add `--full-plans` to include PostgreSQL plans in the JSON report.
 
 ## Project documentation
 
