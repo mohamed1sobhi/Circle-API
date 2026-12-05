@@ -1,6 +1,6 @@
 """EXPLAIN real repository queries in disposable, transaction-local schemas.
 
-Run: python -m scripts.benchmark_pagination --rows 100000 [--full-plans]
+Run: python -m scripts.benchmarks.benchmark_pagination --rows 100000 [--full-plans]
 Uses DATABASE_URL; application tables are never read or written. Synthetic data
 contains timestamp ties, soft deletes, multiple tenants, and hot/sparse users.
 All benchmark tables and rows are rolled back, including on failure.
@@ -202,7 +202,7 @@ async def main(rows: int, deep_offset: int, full_plans: bool) -> None:
 					if not full_plans:
 						for report in reports:
 							report.pop("plan")
-						print(json.dumps({"rows_per_large_table": rows, "reports": reports}, indent=2))
+					print(json.dumps({"rows_per_large_table": rows, "reports": reports}, indent=2))
 			finally:
 				await transaction.rollback()
 	finally:
