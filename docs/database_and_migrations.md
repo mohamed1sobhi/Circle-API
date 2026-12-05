@@ -63,7 +63,7 @@ async with AsyncSessionLocal() as session:
 ## Default and reference data
 
 - Create all bootstrap users, default roles and permissions, role matrices, and
-  other default or reference rows explicitly in `scripts/seed_<module_name>.py`.
+  other default or reference rows explicitly in `scripts/seed/seed_<module_name>.py`.
   Use explicit scripts under `scripts/` for dummy or sample data. Migrations
   and runtime code must not insert any of this data. Request handling, service
   construction, app startup, and dependency wiring must never invoke seeding
@@ -73,6 +73,6 @@ async with AsyncSessionLocal() as session:
 - Document required initial data, such as system roles or permissions, beside
   the corresponding seed script.
 - Community roles are global reference rows seeded only by
-  `scripts/seed_communities.py`. Community permissions are fixed, code-defined
+  `scripts/seed/seed_communities.py`. Community permissions are fixed, code-defined
   names represented by boolean columns on role rows rather than separate rows.
   Runtime code must not create or mutate the default catalog.
