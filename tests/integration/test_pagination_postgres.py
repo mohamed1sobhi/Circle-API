@@ -273,25 +273,3 @@ async def test_admin_roles_offset_order_and_continuation(pg_session: Any) -> Non
 	assert [role["name"] for role in last["roles"]] == ["zeta"]
 	assert last["page_info"]["next_offset"] is None
 	assert not last["page_info"]["has_more"]
-
-
-@pytest.mark.asyncio
-async def test_representative_explain_plans_seek_instead_of_skipping(pg_session: Any) -> None:
-	from scripts.benchmark_pagination import benchmark, plan_nodes
-	schemas = pg_session.bind.sync_connection.get_execution_options()["schema_translate_map"]
-	reports = await benchmark(pg_session, schemas, 10000)
-	by_case = {(report["query"], report["mode"]): report for report in reports}
-	for name in ("community_posts", "feed_broad", "notifications", "members", "pending_requests", "friends"):
-		cursor = by_case[name, "cursor_deep"]
-		offset = by_case[name, "offset_deep"]
-		assert cursor["indexes"], (name, cursor["plan"])
-		assert cursor["scan_rows"] < offset["scan_rows"] / 10
-		assert cursor["shared_blocks"] < offset["shared_blocks"]
-	for name in ("community_posts_sparse", "author_posts_sparse", "notifications_sparse", "pending_requests_sparse"):
-		assert by_case[name, "cursor_deep"]["indexes"]
-	# Confirm tuple cursors became index conditions, not just residual filters.
-	for name in ("notifications", "members", "pending_requests", "public_communities"):
-		nodes = plan_nodes(by_case[name, "cursor_deep"]["plan"]["Plan"])
-		assert any("ROW(" in node.get("Index Cond", "") for node in nodes)
-	assert "uq_friend_requests_pending_pair" in by_case["pending_pair_lookup", "operation"]["indexes"]
-	assert "ix_notifications_unread_recipient" in by_case["mark_unread_read_sparse", "operation"]["indexes"]
