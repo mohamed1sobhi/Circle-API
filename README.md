@@ -1,6 +1,6 @@
-# Socialpunk API
+# circle API
 
-Socialpunk is a backend API for a community-based social platform. A single
+circle is a backend API for a community-based social platform. A single
 FastAPI application exposes a versioned API under `/api/v1`, with separate
 JWT audiences for end users and system administrators.
 

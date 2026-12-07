@@ -885,7 +885,7 @@ wheels = [
 ]
 
 [[package]]
-name = "socialpunk-api"
+name = "circle-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

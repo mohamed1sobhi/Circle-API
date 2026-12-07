@@ -14,7 +14,7 @@ from app.shared.exceptions.handlers import ValidationError
 
 class CursorPaginator:
 	def __init__(self, secret: str) -> None:
-		self._key = hmac.digest(secret.encode(), b"socialpunk-pagination-v1", "sha256")
+		self._key = hmac.digest(secret.encode(), b"circle-pagination-v1", "sha256")
 
 	@staticmethod
 	def limit(value: int, *, maximum: int = 100) -> int:
